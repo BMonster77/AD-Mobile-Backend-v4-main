@@ -122,7 +122,7 @@ public class UserControllerZP {
      * 用户登出
      */
     @PostMapping("/logout")
-    public ResponseEntity<?> logout(HttpSession session) {
+    public ResponseEntity<?> logout(HttpSession session, @RequestBody Map<String, Object> requestData) {
         // 获取当前用户
         User user = (User) session.getAttribute("user");
 
@@ -139,15 +139,27 @@ public class UserControllerZP {
                 }
             }
 
-            // 清除 Session
-            session.invalidate(); // 清除 session
+            // 记录 searchCount
+            Integer searchCount = (Integer) requestData.get("searchCount");
+            if (searchCount == null) {
+                searchCount = 0; // 默认值
+            }
 
-            return ResponseEntity.status(HttpStatus.OK).body(Collections.singletonMap("message", "Logged out successfully"));
+            // 更新 DailyView
+            userService.recordDailyView(searchCount);
+
+            // 清除 Session
+            session.invalidate();
+
+            return ResponseEntity.status(HttpStatus.OK)
+                    .body(Collections.singletonMap("message", "Logged out successfully, search count recorded."));
         }
 
         // 如果用户没有登录（session 为 null）
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Collections.singletonMap("error", "No user is currently logged in"));
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Collections.singletonMap("error", "No user is currently logged in"));
     }
+
 
 
 

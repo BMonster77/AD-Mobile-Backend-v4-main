@@ -34,4 +34,10 @@ public class FavouriteDAO {
             entityManager.remove(favourite);
         }
     }
+    public List<Favourite> findFavoritesByUserId(String userId) {
+        return entityManager.createQuery(
+                        "SELECT f FROM Favourite f WHERE f.user.id = :userId", Favourite.class)
+                .setParameter("userId", userId)
+                .getResultList();
+    }
 }

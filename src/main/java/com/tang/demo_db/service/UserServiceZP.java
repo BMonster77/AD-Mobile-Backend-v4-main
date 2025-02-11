@@ -1,10 +1,8 @@
 package com.tang.demo_db.service;
 
 import com.tang.demo_db.dao.UserDAO;
-import com.tang.demo_db.entity.Preference;
-import com.tang.demo_db.entity.User;
-import com.tang.demo_db.entity.UserPreference;
-import com.tang.demo_db.entity.UserSession;
+import com.tang.demo_db.entity.*;
+import com.tang.demo_db.repository.DailyViewRepository;
 import com.tang.demo_db.repository.UserRepository;
 import com.tang.demo_db.repository.UserSessionRepository;
 import jakarta.mail.MessagingException;
@@ -16,6 +14,7 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -36,7 +35,14 @@ public class UserServiceZP {
     private JavaMailSender mailSender;
     @Autowired
     private UserDAO userDAO;
+    @Autowired
+    private final DailyViewRepository dailyViewRepository;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+
+    public UserServiceZP(DailyViewRepository dailyViewRepository) {
+        this.dailyViewRepository = dailyViewRepository;
+    }
+
     public List<User> getAllUsers() {
         return userDAO.findAllUsers();
     }
@@ -257,5 +263,21 @@ public class UserServiceZP {
             return true;
         }
         return false;
+    }
+
+
+    public void recordDailyView(Integer searchCount) {
+        LocalDate today = LocalDate.now();
+
+        // 查找今天的记录
+        DailyView dailyView = dailyViewRepository.findByDate(today)
+                .orElse(new DailyView(null, today, 0, 0));
+
+        // 更新 searchCount 和 loginCount
+        dailyView.setSearchCount(dailyView.getSearchCount() + searchCount);
+        dailyView.setLoginCount(dailyView.getLoginCount() + 1);
+
+        // 保存到数据库
+        dailyViewRepository.save(dailyView);
     }
 }

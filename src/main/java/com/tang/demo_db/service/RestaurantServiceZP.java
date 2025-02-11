@@ -1,5 +1,6 @@
 package com.tang.demo_db.service;
 
+import com.tang.demo_db.dao.FavouriteDAO;
 import com.tang.demo_db.entity.Favourite;
 import com.tang.demo_db.entity.Restaurant;
 import com.tang.demo_db.entity.User;
@@ -24,6 +25,9 @@ public class RestaurantServiceZP {
     private final RestaurantRepository restaurantRepository;
     private final UserRepository userRepository;
     private final FavouriteRepository favouriteRepository;
+    private final FavouriteDAO favouriteDAO;
+
+
     public ResponseEntity<String> fetchRecommendedRestaurants(String query) {
         return externalApiService.getRecommendations(query);
     }
@@ -52,7 +56,10 @@ public class RestaurantServiceZP {
 
         favouriteRepository.deleteByUserAndRestaurant(user, restaurant);
     }
-
+    public List<Restaurant> getUserFavoriteRestaurants(String userId) {
+        List<Favourite> favourites = favouriteDAO.findFavoritesByUserId(userId);
+        return favourites.stream().map(Favourite::getRestaurant).collect(Collectors.toList());
+    }
 
 }
 
