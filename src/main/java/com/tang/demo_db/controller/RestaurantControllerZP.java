@@ -41,6 +41,8 @@ public class RestaurantControllerZP {
         List<Restaurant> favorites = restaurantService.getUserFavoriteRestaurants(userId);
         return ResponseEntity.ok(favorites);
     }
+
+
 }
 
 /*

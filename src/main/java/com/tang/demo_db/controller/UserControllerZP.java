@@ -2,6 +2,7 @@ package com.tang.demo_db.controller;
 
 import com.tang.demo_db.dto.ChangePasswordRequestDTO;
 import com.tang.demo_db.dto.LoginRequest;
+import com.tang.demo_db.dto.LogoutRequest;
 import com.tang.demo_db.dto.RegisterRequestDTO;
 import com.tang.demo_db.entity.Preference;
 import com.tang.demo_db.entity.User;
@@ -122,31 +123,19 @@ public class UserControllerZP {
      * 用户登出
      */
     @PostMapping("/logout")
-    public ResponseEntity<?> logout(HttpSession session, @RequestBody Map<String, Object> requestData) {
+    public ResponseEntity<?> logout(HttpSession session, @RequestBody LogoutRequest logoutRequest) {
         // 获取当前用户
         User user = (User) session.getAttribute("user");
 
         if (user != null) {
-            // 获取当前设备的 IP 地址
-            String ipAddress = getClientIpAddress();
 
-            // 删除当前用户在该 IP 地址的会话记录
             List<UserSession> userSessions = userSessionRepository.findByUser(user);
-            for (UserSession userSession : userSessions) {
-                if (userSession.getIpAddress().equals(ipAddress)) {
-                    userSessionRepository.delete(userSession); // 删除会话记录
-                    break;
-                }
+            if (!userSessions.isEmpty()) {
+                userSessionRepository.deleteAll(userSessions);
+                System.out.println("删除用户会话: " + userSessions.size() + " 个");
             }
-
-            // 记录 searchCount
-            Integer searchCount = (Integer) requestData.get("searchCount");
-            if (searchCount == null) {
-                searchCount = 0; // 默认值
-            }
-
             // 更新 DailyView
-            userService.recordDailyView(searchCount);
+            userService.recordDailyView(logoutRequest.getSearchCount());
 
             // 清除 Session
             session.invalidate();
