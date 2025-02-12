@@ -59,6 +59,9 @@ public class UserControllerZP {
             userData.put("isNew", false);  // 登录的用户通常不是新用户，除非你有逻辑判断
 
             response.put("user", userData);
+
+            userService.recordLoginCountToDailyView(1);
+
             return ResponseEntity.status(HttpStatus.OK).body(response);
         } else {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Collections.singletonMap("error", "Invalid username or password"));
@@ -134,7 +137,7 @@ public class UserControllerZP {
 
             System.out.println("用户 " + user.getId() + " 退出登录");
 
-            userService.recordLoginCountToDailyView(1);
+//            userService.recordLoginCountToDailyView(1);
 
             // 清除 Session
             session.invalidate();

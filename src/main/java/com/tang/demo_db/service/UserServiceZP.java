@@ -287,7 +287,7 @@ public class UserServiceZP {
                 .orElse(new DailyView(null, today, 0, 0));
 
         // 更新 loginCount
-        dailyView.setLoginCount(dailyView.getLoginCount() + 1);
+        dailyView.setLoginCount(dailyView.getLoginCount() + logoutCount);
 
         // 保存到数据库
         dailyViewRepository.save(dailyView);
