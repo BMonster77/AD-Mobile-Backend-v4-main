@@ -13,6 +13,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -26,8 +27,6 @@ public class UserServiceZP {
 
     @Autowired
     private UserRepository userRepository;
-    @Autowired
-    private  UserDAO userDao;
     @Autowired
     private UserSessionRepository userSessionRepository;
 
@@ -212,32 +211,33 @@ public class UserServiceZP {
     /**
      * 更新用户偏好，确保字段对应，并转换前端的 pricePreference
      */
+    @Transactional
     public Preference updateUserPreferences(Long userId, String diet, List<String> cuisines, String price) {
         User user = getUserById(userId);
-
-        // 检查用户是否已有偏好设置
-        Optional<Preference> existingPreference = user.getPreferences().stream().findFirst();
-        Preference preference = existingPreference.orElse(new Preference());
-        preference.setUser(user);
-
-        // 赋默认值
-        preference.setDietPreference(diet != null ? diet : "No dietary restrictions");
-
-        // 只取第一个 cuisine
-        String firstCuisine = (cuisines != null && !cuisines.isEmpty()) ? cuisines.get(0) : "Unknown";
-        preference.setCuisinesPreference(firstCuisine);
-
-        preference.setPricePreference(convertPricePreference(price));
-
-        // 避免重复添加 Preference
-        if (existingPreference.isEmpty()) {
-            user.getPreferences().add(preference);
+        if (user == null) {
+            throw new RuntimeException("用户不存在");
         }
 
-        userDAO.updateUser(user); // 保存用户数据
+        // 检查是否已有偏好
+        List<Preference> preferences = user.getPreferences();
+        Preference preference;
 
-        return preference;
+        if (preferences == null || preferences.isEmpty()) {
+            preference = new Preference();
+            preference.setUser(user);
+            user.getPreferences().add(preference);
+        } else {
+            preference = preferences.get(0); // 只修改第一个 Preference
+        }
+
+        // 设置偏好信息
+        preference.setDietPreference(diet != null ? diet : "No dietary restrictions");
+        preference.setCuisinesPreference((cuisines != null && !cuisines.isEmpty()) ? cuisines.get(0) : "Unknown");
+        preference.setPricePreference(convertPricePreference(price));
+
+        return preference; // Hibernate 自动持久化
     }
+
 
 
     /**
@@ -266,15 +266,27 @@ public class UserServiceZP {
     }
 
 
-    public void recordDailyView(Integer searchCount) {
+    public void recordSearchCountOfDailyView(Integer searchCount) {
         LocalDate today = LocalDate.now();
 
         // 查找今天的记录
         DailyView dailyView = dailyViewRepository.findByDate(today)
                 .orElse(new DailyView(null, today, 0, 0));
 
-        // 更新 searchCount 和 loginCount
+        // 更新 searchCount
         dailyView.setSearchCount(dailyView.getSearchCount() + searchCount);
+
+        // 保存到数据库
+        dailyViewRepository.save(dailyView);
+    }
+    public void recordLoginCountToDailyView(Integer logoutCount) {
+        LocalDate today = LocalDate.now();
+
+        // 查找今天的记录
+        DailyView dailyView = dailyViewRepository.findByDate(today)
+                .orElse(new DailyView(null, today, 0, 0));
+
+        // 更新 loginCount
         dailyView.setLoginCount(dailyView.getLoginCount() + 1);
 
         // 保存到数据库

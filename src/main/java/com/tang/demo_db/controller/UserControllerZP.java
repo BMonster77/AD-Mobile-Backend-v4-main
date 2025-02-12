@@ -2,11 +2,9 @@ package com.tang.demo_db.controller;
 
 import com.tang.demo_db.dto.ChangePasswordRequestDTO;
 import com.tang.demo_db.dto.LoginRequest;
-import com.tang.demo_db.dto.LogoutRequest;
 import com.tang.demo_db.dto.RegisterRequestDTO;
 import com.tang.demo_db.entity.Preference;
 import com.tang.demo_db.entity.User;
-import com.tang.demo_db.entity.UserPreference;
 import com.tang.demo_db.entity.UserSession;
 import com.tang.demo_db.repository.UserSessionRepository;
 import com.tang.demo_db.service.UserServiceZP;
@@ -123,31 +121,34 @@ public class UserControllerZP {
      * 用户登出
      */
     @PostMapping("/logout")
-    public ResponseEntity<?> logout(HttpSession session, @RequestBody LogoutRequest logoutRequest) {
+    public ResponseEntity<?> logout(HttpSession session) {
         // 获取当前用户
         User user = (User) session.getAttribute("user");
 
         if (user != null) {
-
             List<UserSession> userSessions = userSessionRepository.findByUser(user);
             if (!userSessions.isEmpty()) {
                 userSessionRepository.deleteAll(userSessions);
                 System.out.println("删除用户会话: " + userSessions.size() + " 个");
             }
-            // 更新 DailyView
-            userService.recordDailyView(logoutRequest.getSearchCount());
+
+            System.out.println("用户 " + user.getId() + " 退出登录");
+
+            userService.recordLoginCountToDailyView(1);
 
             // 清除 Session
             session.invalidate();
 
+
             return ResponseEntity.status(HttpStatus.OK)
-                    .body(Collections.singletonMap("message", "Logged out successfully, search count recorded."));
+                    .body(Collections.singletonMap("message", "Logged out successfully."));
         }
 
-        // 如果用户没有登录（session 为 null）
+        // 如果用户没有登录（session 为空）
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Collections.singletonMap("error", "No user is currently logged in"));
     }
+
 
 
 
@@ -253,6 +254,19 @@ public class UserControllerZP {
         } else {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Collections.singletonMap("error", "用户未找到"));
         }
+    }
+
+    //每次点击搜索，记录一次当天的搜索次数到dailyview
+    @PostMapping("/updateSearchCountOfDailyView")
+    public ResponseEntity<?> updateSearchCountOfDailyView(@RequestBody Map<String, Integer> requestData) {
+        if (!requestData.containsKey("searchCount")) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Collections.singletonMap("error", "Missing searchCount"));
+        }
+        int searchCount = requestData.get("searchCount");
+        userService.recordSearchCountOfDailyView(searchCount);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(Collections.singletonMap("message", "Search count recorded successfully."));
     }
 
 
