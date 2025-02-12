@@ -54,5 +54,12 @@ public class RestaurantServiceZP {
     }
 
 
+
+    public boolean isRestaurantFavorited(Long userId, String placeId) {
+        return favouriteRepository.existsByUserIdAndRestaurant_PlaceId(userId, placeId);
+    }
+
+
+
 }
 

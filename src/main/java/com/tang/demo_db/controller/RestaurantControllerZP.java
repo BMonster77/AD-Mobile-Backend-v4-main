@@ -2,9 +2,12 @@ package com.tang.demo_db.controller;
 
 
 import com.tang.demo_db.entity.Restaurant;
+import com.tang.demo_db.entity.User;
 import com.tang.demo_db.service.RestaurantService;
 import com.tang.demo_db.service.RestaurantServiceZP;
+import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,18 +27,31 @@ public class RestaurantControllerZP {
     }
 
     // 添加餐厅到收藏
-    @PostMapping("/favorite/{userId}/{restaurant}")
-    public ResponseEntity<String> addFavorite(@PathVariable String userId, @PathVariable Restaurant restaurant) {
+    @PostMapping("/favorite/{userId}")
+    public ResponseEntity<String> addFavorite(@PathVariable String userId, @RequestBody Restaurant restaurant) {
         restaurantServiceZP.addRestaurantToFavorites(userId, restaurant);
         return ResponseEntity.ok("收藏成功");
     }
 
     // 取消收藏
-    @DeleteMapping("/favorite/{userId}/{restaurantId}")
-    public ResponseEntity<String> removeFavorite(@PathVariable String userId, @PathVariable String restaurantId) {
-        restaurantServiceZP.removeRestaurantFromFavorites(userId, restaurantId);
+    @DeleteMapping("/favorite/{userId}/{placeId}")
+    public ResponseEntity<String> removeFavorite(@PathVariable String userId, @PathVariable String placeId) {
+        restaurantServiceZP.removeRestaurantFromFavorites(userId, placeId);
         return ResponseEntity.ok("取消收藏成功");
     }
+
+
+    @GetMapping("/favorite/check/{placeId}")
+    public ResponseEntity<Boolean> checkIfFavorited(HttpSession session, @PathVariable String placeId) {
+        User user = (User) session.getAttribute("user");
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(false);
+        }
+
+        boolean isFavorited = restaurantServiceZP.isRestaurantFavorited(user.getId(), placeId);
+        return ResponseEntity.ok(isFavorited);
+    }
+
 }
 
 /*
