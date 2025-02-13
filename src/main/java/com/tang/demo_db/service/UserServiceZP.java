@@ -1,6 +1,7 @@
 package com.tang.demo_db.service;
 
 import com.tang.demo_db.dao.UserDAO;
+import com.tang.demo_db.dto.UserProfileDTO;
 import com.tang.demo_db.entity.*;
 import com.tang.demo_db.repository.DailyViewRepository;
 import com.tang.demo_db.repository.UserRepository;
@@ -291,5 +292,22 @@ public class UserServiceZP {
 
         // 保存到数据库
         dailyViewRepository.save(dailyView);
+    }
+
+    // Get user profile by ID (or username, if needed)
+    public UserProfileDTO getUserProfile(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        return new UserProfileDTO(user.getUsername(), user.getEmail(), user.getAge());
+    }
+
+    // Update user profile
+    public void updateUserProfile(Long userId, UserProfileDTO userProfileDTO) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        user.setUsername(userProfileDTO.getUsername());
+        user.setEmail(userProfileDTO.getEmail());
+        user.setAge(userProfileDTO.getAge());
+        userRepository.save(user); // Save the updated user profile
     }
 }
