@@ -52,11 +52,9 @@ public class RestaurantControllerZP {
         if (user == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(false);
         }
-
         boolean isFavorited = restaurantService.isRestaurantFavorited(user.getId(), placeId);
         return ResponseEntity.ok(isFavorited);
     }
-
 }
 
 /*
